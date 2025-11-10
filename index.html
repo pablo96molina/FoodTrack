@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10b981">
+    <meta name="description" content="AI-powered meal and nutrition tracker">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Meal Tracker">
+    
+    <title>AI Meal Tracker</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        #root {
+            min-height: 100vh;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Loading animation */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Install prompt styles */
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+            max-width: 90%;
+        }
+        
+        .install-prompt.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <!-- Install Prompt -->
+    <div id="install-prompt" class="install-prompt">
+        <p class="font-medium mb-2">Install AI Meal Tracker</p>
+        <p class="text-sm text-gray-600 mb-3">Add to your home screen for the best experience</p>
+        <div class="flex gap-2">
+            <button id="install-button" class="bg-green-500 text-white px-4 py-2 rounded-lg font-medium">
+                Install
+            </button>
+            <button id="dismiss-button" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium">
+                Not Now
+            </button>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // Lucide Icons as React components
+        const Camera = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+        );
+        
+        const Calendar = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        );
+        
+        const TrendingUp = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+        );
+        
+        const Edit2 = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+            </svg>
+        );
+        
+        const Check = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        );
+        
+        const X = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        );
+        
+        const Plus = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        );
+
+        const MealTracker = () => {
+            const [view, setView] = useState('daily');
+            const [meals, setMeals] = useState([]);
+            const [selectedImage, setSelectedImage] = useState(null);
+            const [analyzing, setAnalyzing] = useState(false);
+            const [pendingMeal, setPendingMeal] = useState(null);
+            const [editingCategory, setEditingCategory] = useState(false);
+
+            useEffect(() => {
+                const stored = localStorage.getItem('mealTrackerData');
+                if (stored) {
+                    try {
+                        setMeals(JSON.parse(stored));
+                    } catch (e) {
+                        console.error('Error loading meals:', e);
+                    }
+                }
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('mealTrackerData', JSON.stringify(meals));
+            }, [meals]);
+
+            const getMealCategory = () => {
+                const hour = new Date().getHours();
+                if (hour >= 5 && hour < 11) return 'Breakfast';
+                if (hour >= 11 && hour < 15) return 'Lunch';
+                if (hour >= 15 && hour < 18) return 'Snack';
+                if (hour >= 18 && hour < 23) return 'Dinner';
+                return 'Snack';
+            };
+
+            const handleImageUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const base64Image = event.result.split(',')[1];
+                    setSelectedImage(event.result);
+                    await analyzeFoodImage(base64Image, file.type);
+                };
+                reader.readAsDataURL(file);
+            };
+
+            const analyzeFoodImage = async (base64Data, mediaType) => {
+                setAnalyzing(true);
+                try {
+                    const response = await fetch("https://api.anthropic.com/v1/messages", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            model: "claude-sonnet-4-20250514",
+                            max_tokens: 1500,
+                            messages: [
+                                {
+                                    role: "user",
+                                    content: [
+                                        {
+                                            type: "image",
+                                            source: {
+                                                type: "base64",
+                                                media_type: mediaType,
+                                                data: base64Data,
+                                            },
+                                        },
+                                        {
+                                            type: "text",
+                                            text: `Analyze this food image and provide nutritional information. 
+
+CRITICAL: Your response must be ONLY valid JSON. Do not include any markdown formatting, backticks, or explanatory text.
+
+Identify all food items visible, estimate portion sizes, and calculate total nutritional values.
+
+Respond with this exact JSON structure:
+{
+  "foods": ["food item 1", "food item 2"],
+  "portions": ["portion description 1", "portion description 2"],
+  "nutrition": {
+    "calories": number,
+    "protein": number,
+    "carbs": number,
+    "fat": number
+  }
+}
+
+DO NOT OUTPUT ANYTHING OTHER THAN VALID JSON. NO MARKDOWN, NO BACKTICKS, NO EXPLANATORY TEXT.`,
+                                        },
+                                    ],
+                                },
+                            ],
+                        }),
+                    });
+
+                    const data = await response.json();
+                    let responseText = data.content[0].text;
+                    
+                    responseText = responseText.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+                    
+                    const analysis = JSON.parse(responseText);
+
+                    setPendingMeal({
+                        id: Date.now(),
+                        timestamp: new Date().toISOString(),
+                        category: getMealCategory(),
+                        foods: analysis.foods,
+                        portions: analysis.portions,
+                        nutrition: analysis.nutrition,
+                        image: `data:${mediaType};base64,${base64Data}`,
+                    });
+                } catch (error) {
+                    console.error('Error analyzing image:', error);
+                    alert('Failed to analyze the image. Please try again.');
+                } finally {
+                    setAnalyzing(false);
+                    setSelectedImage(null);
+                }
+            };
+
+            const confirmMeal = () => {
+                if (pendingMeal) {
+                    setMeals([...meals, pendingMeal]);
+                    setPendingMeal(null);
+                    setEditingCategory(false);
+                }
+            };
+
+            const cancelMeal = () => {
+                setPendingMeal(null);
+                setEditingCategory(false);
+            };
+
+            const updateCategory = (newCategory) => {
+                setPendingMeal({ ...pendingMeal, category: newCategory });
+                setEditingCategory(false);
+            };
+
+            const getTodaysMeals = () => {
+                const today = new Date().toDateString();
+                return meals.filter(meal => new Date(meal.timestamp).toDateString() === today);
+            };
+
+            const calculateDailyTotals = (mealsList) => {
+                return mealsList.reduce(
+                    (totals, meal) => ({
+                        calories: totals.calories + meal.nutrition.calories,
+                        protein: totals.protein + meal.nutrition.protein,
+                        carbs: totals.carbs + meal.nutrition.carbs,
+                        fat: totals.fat + meal.nutrition.fat,
+                    }),
+                    { calories: 0, protein: 0, carbs: 0, fat: 0 }
+                );
+            };
+
+            const getWeeklySummary = () => {
+                const now = new Date();
+                const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                
+                const weeklyMeals = meals.filter(meal => {
+                    const mealDate = new Date(meal.timestamp);
+                    return mealDate >= sevenDaysAgo && mealDate <= now;
+                });
+
+                const dailyData = {};
+                weeklyMeals.forEach(meal => {
+                    const dateKey = new Date(meal.timestamp).toLocaleDateString();
+                    if (!dailyData[dateKey]) {
+                        dailyData[dateKey] = [];
+                    }
+                    dailyData[dateKey].push(meal);
+                });
+
+                const dailyTotals = Object.entries(dailyData).map(([date, dayMeals]) => ({
+                    date,
+                    totals: calculateDailyTotals(dayMeals),
+                    mealCount: dayMeals.length,
+                }));
+
+                const weeklyTotal = calculateDailyTotals(weeklyMeals);
+                const daysWithData = Object.keys(dailyData).length;
+                const weeklyAverage = daysWithData > 0 ? {
+                    calories: Math.round(weeklyTotal.calories / daysWithData),
+                    protein: Math.round(weeklyTotal.protein / daysWithData),
+                    carbs: Math.round(weeklyTotal.carbs / daysWithData),
+                    fat: Math.round(weeklyTotal.fat / daysWithData),
+                } : { calories: 0, protein: 0, carbs: 0, fat: 0 };
+
+                return { dailyTotals, weeklyTotal, weeklyAverage, daysWithData };
+            };
+
+            const todaysMeals = getTodaysMeals();
+            const todaysTotals = calculateDailyTotals(todaysMeals);
+            const weeklySummary = getWeeklySummary();
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-4">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                            <h1 className="text-3xl font-bold text-gray-800 mb-2">AI Meal Tracker</h1>
+                            <p className="text-gray-600">Track your nutrition with AI-powered food analysis</p>
+                        </div>
+
+                        <div className="bg-white rounded-lg shadow-lg p-4 mb-6">
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => setView('daily')}
+                                    className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 ${
+                                        view === 'daily'
+                                            ? 'bg-green-500 text-white'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <Calendar size={20} />
+                                    Daily View
+                                </button>
+                                <button
+                                    onClick={() => setView('weekly')}
+                                    className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 ${
+                                        view === 'weekly'
+                                            ? 'bg-blue-500 text-white'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <TrendingUp size={20} />
+                                    Weekly View
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                            <h2 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <Camera size={24} />
+                                Add New Meal
+                            </h2>
+                            <label className="block">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    capture="environment"
+                                    onChange={handleImageUpload}
+                                    className="hidden"
+                                    disabled={analyzing}
+                                />
+                                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-green-500 transition-colors active:bg-gray-50">
+                                    {analyzing ? (
+                                        <div className="flex flex-col items-center gap-3">
+                                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
+                                            <p className="text-gray-600">Analyzing your meal...</p>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col items-center gap-3">
+                                            <Plus size={48} className="text-gray-400" />
+                                            <p className="text-gray-600 font-medium">Tap to take a photo or upload</p>
+                                            <p className="text-sm text-gray-500">AI will identify foods and calculate nutrition</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </label>
+                        </div>
+
+                        {pendingMeal && (
+                            <div className="bg-white rounded-lg shadow-lg p-6 mb-6 border-2 border-green-500">
+                                <h2 className="text-xl font-semibold text-gray-800 mb-4">Confirm Meal Entry</h2>
+                                
+                                {pendingMeal.image && (
+                                    <img 
+                                        src={pendingMeal.image} 
+                                        alt="Meal" 
+                                        className="w-full h-48 object-cover rounded-lg mb-4"
+                                    />
+                                )}
+
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Meal Type</label>
+                                    {editingCategory ? (
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(cat => (
+                                                <button
+                                                    key={cat}
+                                                    onClick={() => updateCategory(cat)}
+                                                    className="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors active:bg-green-300"
+                                                >
+                                                    {cat}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2">
+                                            <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
+                                                {pendingMeal.category}
+                                            </span>
+                                            <button
+                                                onClick={() => setEditingCategory(true)}
+                                                className="p-2 text-gray-500 hover:text-gray-700 transition-colors active:bg-gray-100 rounded"
+                                            >
+                                                <Edit2 size={18} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Foods Identified</label>
+                                    <ul className="list-disc list-inside space-y-1">
+                                        {pendingMeal.foods.map((food, idx) => (
+                                            <li key={idx} className="text-gray-700">
+                                                {food} {pendingMeal.portions[idx] ? `(${pendingMeal.portions[idx]})` : ''}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <div className="mb-6">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Estimated Nutrition</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="bg-red-50 p-3 rounded-lg">
+                                            <div className="text-sm text-gray-600">Calories</div>
+                                            <div className="text-2xl font-bold text-red-600">{pendingMeal.nutrition.calories}</div>
+                                        </div>
+                                        <div className="bg-blue-50 p-3 rounded-lg">
+                                            <div className="text-sm text-gray-600">Protein</div>
+                                            <div className="text-2xl font-bold text-blue-600">{pendingMeal.nutrition.protein}g</div>
+                                        </div>
+                                        <div className="bg-yellow-50 p-3 rounded-lg">
+                                            <div className="text-sm text-gray-600">Carbs</div>
+                                            <div className="text-2xl font-bold text-yellow-600">{pendingMeal.nutrition.carbs}g</div>
+                                        </div>
+                                        <div className="bg-purple-50 p-3 rounded-lg">
+                                            <div className="text-sm text-gray-600">Fat</div>
+                                            <div className="text-2xl font-bold text-purple-600">{pendingMeal.nutrition.fat}g</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={confirmMeal}
+                                        className="flex-1 bg-green-500 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-600 active:bg-green-700 transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <Check size={20} />
+                                        Confirm & Log Meal
+                                    </button>
+                                    <button
+                                        onClick={cancelMeal}
+                                        className="flex-1 bg-gray-200 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-300 active:bg-gray-400 transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <X size={20} />
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'daily' && (
+                            <div className="bg-white rounded-lg shadow-lg p-6">
+                                <h2 className="text-xl font-semibold text-gray-800 mb-4">Today's Meals</h2>
+                                
+                                <div className="grid grid-cols-2 gap-4 mb-6">
+                                    <div className="bg-red-50 p-4 rounded-lg">
+                                        <div className="text-sm text-gray-600">Total Calories</div>
+                                        <div className="text-3xl font-bold text-red-600">{todaysTotals.calories}</div>
+                                    </div>
+                                    <div className="bg-blue-50 p-4 rounded-lg">
+                                        <div className="text-sm text-gray-600">Protein</div>
+                                        <div className="text-3xl font-bold text-blue-600">{todaysTotals.protein}g</div>
+                                    </div>
+                                    <div className="bg-yellow-50 p-4 rounded-lg">
+                                        <div className="text-sm text-gray-600">Carbs</div>
+                                        <div className="text-3xl font-bold text-yellow-600">{todaysTotals.carbs}g</div>
+                                    </div>
+                                    <div className="bg-purple-50 p-4 rounded-lg">
+                                        <div className="text-sm text-gray-600">Fat</div>
+                                        <div className="text-3xl font-bold text-purple-600">{todaysTotals.fat}g</div>
+                                    </div>
+                                </div>
+
+                                {todaysMeals.length === 0 ? (
+                                    <div className="text-center py-12 text-gray-500">
+                                        <Camera size={48} className="mx-auto mb-3 opacity-50" />
+                                        <p>No meals logged today. Take a photo to get started!</p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {todaysMeals.map(meal => (
+                                            <div key={meal.id} className="border border-gray-200 rounded-lg p-4">
+                                                <div className="flex items-start gap-4">
+                                                    {meal.image && (
+                                                        <img 
+                                                            src={meal.image} 
+                                                            alt="Meal" 
+                                                            className="w-24 h-24 object-cover rounded-lg flex-shrink-0"
+                                                        />
+                                                    )}
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                                            <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
+                                                                {meal.category}
+                                                            </span>
+                                                            <span className="text-sm text-gray-500">
+                                                                {new Date(meal.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-sm text-gray-700 mb-2">
+                                                            {meal.foods.join(', ')}
+                                                        </div>
+                                                        <div className="flex gap-3 text-sm flex-wrap">
+                                                            <span className="text-red-600 font-medium">{meal.nutrition.calories} cal</span>
+                                                            <span className="text-blue-600">P: {meal.nutrition.protein}g</span>
+                                                            <span className="text-yellow-600">C: {meal.nutrition.carbs}g</span>
+                                                            <span className="text-purple-600">F: {meal.nutrition.fat}g</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {view === 'weekly' && (
+                            <div className="bg-white rounded-lg shadow-lg p-6">
+                                <h2 className="text-xl font-semibold text-gray-800 mb-4">Weekly Summary (Last 7 Days)</h2>
+                                
+                                {weeklySummary.daysWithData === 0 ? (
+                                    <div className="text-center py-12 text-gray-500">
+                                        <TrendingUp size={48} className="mx-auto mb-3 opacity-50" />
+                                        <p>No meals logged this week. Start tracking to see your weekly summary!</p>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="mb-6">
+                                            <h3 className="text-lg font-medium text-gray-700 mb-3">Daily Averages</h3>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="bg-red-50 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Avg Calories</div>
+                                                    <div className="text-2xl font-bold text-red-600">{weeklySummary.weeklyAverage.calories}</div>
+                                                </div>
+                                                <div className="bg-blue-50 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Avg Protein</div>
+                                                    <div className="text-2xl font-bold text-blue-600">{weeklySummary.weeklyAverage.protein}g</div>
+                                                </div>
+                                                <div className="bg-yellow-50 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Avg Carbs</div>
+                                                    <div className="text-2xl font-bold text-yellow-600">{weeklySummary.weeklyAverage.carbs}g</div>
+                                                </div>
+                                                <div className="bg-purple-50 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Avg Fat</div>
+                                                    <div className="text-2xl font-bold text-purple-600">{weeklySummary.weeklyAverage.fat}g</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="mb-6">
+                                            <h3 className="text-lg font-medium text-gray-700 mb-3">Weekly Totals</h3>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="bg-red-100 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Total Calories</div>
+                                                    <div className="text-xl font-bold text-red-700">{weeklySummary.weeklyTotal.calories}</div>
+                                                </div>
+                                                <div className="bg-blue-100 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Total Protein</div>
+                                                    <div className="text-xl font-bold text-blue-700">{weeklySummary.weeklyTotal.protein}g</div>
+                                                </div>
+                                                <div className="bg-yellow-100 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Total Carbs</div>
+                                                    <div className="text-xl font-bold text-yellow-700">{weeklySummary.weeklyTotal.carbs}g</div>
+                                                </div>
+                                                <div className="bg-purple-100 p-4 rounded-lg">
+                                                    <div className="text-sm text-gray-600">Total Fat</div>
+                                                    <div className="text-xl font-bold text-purple-700">{weeklySummary.weeklyTotal.fat}g</div>
+                                                </div>
+                                            </div>
+                                            <p className="text-sm text-gray-600 mt-2">
+                                                Based on {weeklySummary.daysWithData} days of data
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <h3 className="text-lg font-medium text-gray-700 mb-3">Daily Breakdown</h3>
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-sm">
+                                                    <thead>
+                                                        <tr className="border-b-2 border-gray-200">
+                                                            <th className="text-left py-2 px-2 font-medium text-gray-700">Date</th>
+                                                            <th className="text-center py-2 px-2 font-medium text-gray-700">Meals</th>
+                                                            <th className="text-right py-2 px-2 font-medium text-gray-700">Cal</th>
+                                                            <th className="text-right py-2 px-2 font-medium text-gray-700">P</th>
+                                                            <th className="text-right py-2 px-2 font-medium text-gray-700">C</th>
+                                                            <th className="text-right py-2 px-2 font-medium text-gray-700">F</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {weeklySummary.dailyTotals.map((day, idx) => (
+                                                            <tr key={idx} className="border-b border-gray-100">
+                                                                <td className="py-2 px-2 text-gray-700">{day.date}</td>
+                                                                <td className="py-2 px-2 text-center text-gray-700">{day.mealCount}</td>
+                                                                <td className="py-2 px-2 text-right font-medium text-red-600">{day.totals.calories}</td>
+                                                                <td className="py-2 px-2 text-right text-blue-600">{day.totals.protein}g</td>
+                                                                <td className="py-2 px-2 text-right text-yellow-600">{day.totals.carbs}g</td>
+                                                                <td className="py-2 px-2 text-right text-purple-600">{day.totals.fat}g</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MealTracker />);
+    </script>
+
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed:', err);
+                    });
+            });
+        }
+
+        // Install Prompt
+        let deferredPrompt;
+        const installPrompt = document.getElementById('install-prompt');
+        const installButton = document.getElementById('install-button');
+        const dismissButton = document.getElementById('dismiss-button');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.classList.add('show');
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response: ${outcome}`);
+                deferredPrompt = null;
+                installPrompt.classList.remove('show');
+            }
+        });
+
+        dismissButton.addEventListener('click', () => {
+            installPrompt.classList.remove('show');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA installed');
+            installPrompt.classList.remove('show');
+        });
+    </script>
+</body>
+</html>
