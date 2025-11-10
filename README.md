@@ -51,13 +51,60 @@ A complete Progressive Web App (PWA) for tracking meals and nutrition using AI-p
 4. Select main branch as source
 5. Your app will be at: `https://yourusername.github.io/repository-name`
 
+## Setup & Configuration
+
+### First Time Setup
+
+1. **Get a Claude API Key**:
+   - Visit [console.anthropic.com](https://console.anthropic.com/)
+   - Sign up or log in
+   - Navigate to API Keys section
+   - Create a new API key (starts with `sk-ant-api03-...`)
+
+2. **Configure the App**:
+   - Open the app
+   - Click the Settings icon (⚙️) in the top-right corner
+   - Paste your Claude API key
+   - Click "Save"
+   - Your API key is stored securely in your browser
+
 ## Using the App
 
-1. **Take a Photo**: Tap the upload area to take a photo of your meal
-2. **AI Analysis**: The app identifies foods and calculates nutrition
-3. **Review & Confirm**: Check the results and adjust meal category if needed
-4. **Log It**: Confirm to save the meal to your tracker
-5. **View Stats**: Switch between Daily and Weekly views to see your progress
+### Tracking a Meal (MyFitnessPal-Style Photo Analysis)
+
+1. **Take a Photo**:
+   - Tap the "Add New Meal" area
+   - Take a photo of your meal or select from gallery
+   - Make sure the food is well-lit and clearly visible
+
+2. **AI Analysis**:
+   - The app uses Claude AI to identify all foods in the image
+   - It estimates portion sizes (cups, oz, grams, pieces)
+   - Calculates accurate nutrition: **Carbs**, **Protein**, **Fat**, and **Calories**
+   - Analysis typically takes 3-5 seconds
+
+3. **Review & Confirm**:
+   - Review the identified foods and portions
+   - Check the nutritional breakdown (just like MyFitnessPal!)
+   - Adjust meal category if needed (Breakfast, Lunch, Dinner, Snack)
+   - Categories are auto-detected based on time of day
+
+4. **Log It**:
+   - Tap "Confirm & Log Meal" to save
+   - Your meal is now tracked with its photo and nutrition
+
+5. **View Stats**:
+   - **Daily View**: See today's total macros (Protein, Carbs, Fat, Calories)
+   - **Weekly View**: Track averages and trends over the last 7 days
+   - View all logged meals with photos and timestamps
+
+### Features
+
+- **Photo-Based Tracking**: Just like MyFitnessPal, but with AI-powered analysis
+- **Detailed Macros**: Get grams of Protein, Carbs, and Fat for each meal
+- **Portion Recognition**: AI estimates serving sizes automatically
+- **Food Identification**: Recognizes multiple foods in a single photo
+- **Preparation Details**: Identifies cooking methods (grilled, fried, steamed, etc.)
 
 ## Files Included
 
@@ -98,9 +145,12 @@ A complete Progressive Web App (PWA) for tracking meals and nutrition using AI-p
 - Clear browser cache if issues persist
 
 **AI analysis fails**:
+- **"Invalid API key"**: Check your API key in Settings
+- **"Rate limit exceeded"**: You've hit your API usage limit, wait or upgrade your plan
 - Check internet connection
 - Make sure the image is clear and well-lit
 - Try a different photo
+- Verify your API key is active at console.anthropic.com
 
 ## Support
 
